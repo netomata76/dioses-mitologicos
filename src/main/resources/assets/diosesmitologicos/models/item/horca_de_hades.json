@@ -1,0 +1,6 @@
+{
+  "parent": "item/handheld",
+  "textures": {
+    "layer0": "diosesmitologicos:item/horca_de_hades"
+  }
+}
