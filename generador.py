@@ -659,6 +659,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -755,7 +756,7 @@ public class GodBossEntity extends Monster {
     public void aiStep() {
         super.aiStep();
         bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
-        if (this.level.isClientSide()) {
+        if (this.level().isClientSide()) {
             return;
         }
         if (this.abilityCooldown > 0) {
@@ -794,7 +795,7 @@ public class GodBossEntity extends Monster {
             }
             case "shockwave" -> {
                 if (this.distanceToSqr(target) < 7.0D * 7.0D) {
-                    List<Player> players = this.level.getEntitiesOfClass(
+                    List<Player> players = this.level().getEntitiesOfClass(
                             Player.class, this.getBoundingBox().inflate(7.0D));
                     for (Player player : players) {
                         Vec3 away = player.position().subtract(this.position());
@@ -803,7 +804,7 @@ public class GodBossEntity extends Monster {
                         player.hurtMarked = true;
                         player.hurt(this.damageSources().mobAttack(this), 10.0F);
                     }
-                    this.level.playSound(null, this.blockPosition(),
+                    this.level().playSound(null, this.blockPosition(),
                             SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.0F, 1.0F);
                     this.particles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 1.0D, this.getZ(), 40);
                 } else {
@@ -874,15 +875,15 @@ public class GodBossEntity extends Monster {
     }
 
     private void strikeLightning(double x, double y, double z) {
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(this.level);
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(this.level());
         if (bolt != null) {
             bolt.moveTo(x, y, z);
-            this.level.addFreshEntity(bolt);
+            this.level().addFreshEntity(bolt);
         }
     }
 
     private void summonMinions(EntityType<? extends Mob> minionType, int count) {
-        long nearby = this.level.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(32.0D),
+        long nearby = this.level().getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(32.0D),
                 e -> e.getType() == minionType).size();
         if (nearby >= 6) {
             return;
@@ -890,7 +891,7 @@ public class GodBossEntity extends Monster {
         for (int i = 0; i < count; i++) {
             BlockPos pos = this.blockPosition().offset(
                     this.random.nextInt(5) - 2, 0, this.random.nextInt(5) - 2);
-            minionType.spawn((ServerLevel) this.level, null, null, pos,
+            minionType.spawn((ServerLevel) this.level(), (ItemStack) null, (Player) null, pos,
                     MobSpawnType.TRIGGERED, true, true);
         }
         this.playSound(SoundEvents.EVOKER_CAST_SPELL, 1.0F, 1.0F);
@@ -898,7 +899,7 @@ public class GodBossEntity extends Monster {
     }
 
     private void shootArrow(LivingEntity target, float inaccuracy) {
-        Arrow arrow = new Arrow(this.level, this);
+        Arrow arrow = new Arrow(this.level(), this);
         arrow.setPos(this.getX(), this.getEyeY() - 0.1D, this.getZ());
         double dx = target.getX() - this.getX();
         double dy = target.getEyeY() - arrow.getY();
@@ -906,20 +907,20 @@ public class GodBossEntity extends Monster {
         double dist = Math.sqrt(dx * dx + dz * dz);
         arrow.shoot(dx, dy + dist * 0.05D, dz, 2.5F, inaccuracy);
         arrow.setBaseDamage(10.0D);
-        this.level.addFreshEntity(arrow);
+        this.level().addFreshEntity(arrow);
         this.playSound(SoundEvents.ARROW_SHOOT, 1.0F, 0.9F);
     }
 
     private void shootFireball(LivingEntity target, float angleOffset) {
         Vec3 dir = target.getEyePosition().subtract(this.getEyePosition()).normalize().yRot(angleOffset);
-        SmallFireball fireball = new SmallFireball(this.level, this, dir.x, dir.y, dir.z);
+        SmallFireball fireball = new SmallFireball(this.level(), this, dir.x, dir.y, dir.z);
         fireball.setPos(this.getX(), this.getEyeY(), this.getZ());
-        this.level.addFreshEntity(fireball);
+        this.level().addFreshEntity(fireball);
         this.playSound(SoundEvents.BLAZE_SHOOT, 1.0F, 0.9F);
     }
 
     private void particles(ParticleOptions options, double x, double y, double z, int count) {
-        if (this.level instanceof ServerLevel server) {
+        if (this.level() instanceof ServerLevel server) {
             server.sendParticles(options, x, y, z, count, 0.5D, 0.5D, 0.5D, 0.05D);
         }
     }
